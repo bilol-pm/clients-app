@@ -4,10 +4,18 @@ from fastapi import FastAPI, HTTPException
 import datetime
 from typing import Literal
 from pydantic import BaseModel, Field, EmailStr
+from fastapi.middleware.cors import CORSMiddleware
 
 DB_PATH = Path(__file__).parent / "barber.db"
 app = FastAPI()
 SERVICES = {"haircut": 30, "haircut_beard": 45}
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE"],
+    allow_headers=["*"],
+)
 
 class BookingCreate(BaseModel):
     client_name: str = Field(min_length=1)
