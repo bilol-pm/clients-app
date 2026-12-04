@@ -56,6 +56,12 @@ def calculate_end_time(date, start_time, service):
 @app.post("/bookings", status_code=201)
 def create_booking(booking: BookingCreate):
     end_time = calculate_end_time(booking.date, booking.start_time, booking.service)
+    if booking.date < datetime.date.today():
+        raise HTTPException(status_code=422, detail="Date is in the past")
+    if (booking.start_time < datetime.time(10, 0)
+        or booking.start_time >= datetime.time(20, 0)
+        or end_time > "20:00"):
+        raise HTTPException(status_code=422, detail="Outside working hours (10:00-20:00)")
     conn = get_connection()
     cur = conn.cursor()
     cur.execute(
