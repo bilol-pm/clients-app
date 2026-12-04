@@ -1,6 +1,6 @@
 import sqlite3
 from pathlib import Path
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 import datetime
 from typing import Literal
 from pydantic import BaseModel, Field, EmailStr
@@ -51,12 +51,39 @@ def create_booking(booking: BookingCreate):
     conn = get_connection()
     cur = conn.cursor()
     cur.execute(
+    "SELECT id FROM bookings WHERE date = ? AND start_time < ? AND end_time > ?",
+    (booking.date.isoformat(), end_time, booking.start_time.strftime("%H:%M")),
+    )
+    if cur.fetchone():
+        conn.close()
+        raise HTTPException(status_code=409, detail="This time is already booked")
+    cur.execute(
         "INSERT INTO bookings (client_name, email, phone, service, date, start_time, end_time) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        (booking.client_name, booking.email, booking.phone, booking.service, booking.date, booking.start_time, end_time),
+        (booking.client_name, booking.email, booking.phone, booking.service, booking.date.isoformat(), booking.start_time.strftime("%H:%M"), end_time),
     )
     conn.commit()
     new_id = cur.lastrowid
     conn.close()
     return {"id": new_id, "end_time": end_time}
 
+@app.get("/bookings")
+def get_bookings():
+    conn = get_connection()
+    cur = conn.cursor()
+    cur.execute("SELECT * FROM bookings ORDER BY date, start_time")
+    bookings = cur.fetchall()
+    conn.close()
+    return [dict(booking) for booking in bookings]
 
+
+@app.delete("/bookings/{booking_id}")
+def delete__booking(booking_id: int):
+    conn = get_connection()
+    cur = conn.cursor()
+    cur.execute("DELETE FROM bookings WHERE id = ?", (booking_id,))
+    conn.commit()
+    deleted = cur.rowcount
+    conn.close()
+    if deleted == 0:
+        raise HTTPException(status_code=404, detail="Booking not found")
+    return {"deleted": booking_id}
