@@ -2,6 +2,11 @@ const API_URL = "http://127.0.0.1:8000";
 const form = document.getElementById("booking-form");
 const message = document.getElementById("message");
 
+function showMessage(text, type) {
+  message.textContent = text;
+  message.className = type;
+}
+
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
 
@@ -14,18 +19,27 @@ form.addEventListener("submit", async (e) => {
     start_time: document.getElementById("start_time").value,
   };
 
-  const res = await fetch(`${API_URL}/bookings`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  });
+  try {
+    const res = await fetch(`${API_URL}/bookings`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
 
-  if (res.status === 201) {
-    message.textContent = "Booked!";
-    form.reset();
-  } else if (res.status === 409) {
-    message.textContent = "This time is already booked";
-  } else {
-    message.textContent = "Something went wrong";
+    if (res.status === 201) {
+      showMessage("Booked!", "success");
+      form.reset();
+    } else if (res.status === 409) {
+      showMessage("This time is already booked", "error");
+    } else {
+      const err = await res.json();
+      if (typeof err.detail === "string") {
+        showMessage(err.detail, "error");
+      } else {
+        showMessage("Please check your details", "error");
+      }
+    }
+  } catch (error) {
+    showMessage("Server is not reachable", "error");
   }
 });

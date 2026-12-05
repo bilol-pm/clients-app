@@ -7,25 +7,37 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <h1>Book a haircut</h1>
+  <main class="card">
+    <h1>Book a haircut</h1>
 
-  <form id="booking-form">
-    <input type="text" id="client_name" placeholder="Your name" required>
-    <input type="email" id="email" placeholder="Email" required>
-    <input type="tel" id="phone" placeholder="+37120000000" required>
+    <form id="booking-form">
+      <label for="client_name">Name</label>
+      <input type="text" id="client_name" required>
 
-    <select id="service">
-      <option value="haircut">Haircut (30 min)</option>
-      <option value="haircut_beard">Haircut + beard (45 min)</option>
-    </select>
+      <label for="email">Email</label>
+      <input type="email" id="email" required>
 
-    <input type="date" id="date" required>
-    <input type="time" id="start_time" min="10:00" max="19:30" step="1800" required>
+      <label for="phone">Phone</label>
+      <input type="tel" id="phone" placeholder="+371 20000000" required>
 
-    <button type="submit">Book</button>
-  </form>
+      <label for="service">Service</label>
+      <select id="service">
+        <option value="haircut">Haircut (30 min)</option>
+        <option value="haircut_beard">Haircut + beard (45 min)</option>
+      </select>
 
-  <p id="message"></p>
+      <label for="date">Date</label>
+      <input type="date" id="date" required>
+
+      <label for="start_time">Time</label>
+      <input type="time" id="start_time" min="10:00" max="19:30" step="1800" required>
+
+      <button type="submit">Book</button>
+    </form>
+
+    <p id="message"></p>
+  </main>
+
   <script src="scripts.js"></script>
 </body>
 </html>
