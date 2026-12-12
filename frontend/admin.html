@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="card wide">
+    <section id="login-view">
+      <h1>Admin login</h1>
+      <form id="login-form">
+        <label for="username">Username</label>
+        <input type="text" id="username" autocomplete="username" required>
+        <label for="password">Password</label>
+        <input type="password" id="password" autocomplete="current-password" required>
+        <button type="submit">Log in</button>
+      </form>
+      <p id="login-message" class="error"></p>
+    </section>
+
+    <section id="bookings-view" hidden>
+      <div class="toolbar">
+        <h1>Bookings</h1>
+        <button id="logout" class="secondary">Log out</button>
+      </div>
+      <input type="search" id="search" placeholder="Search by ID, name, email or phone">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th><th>Name</th><th>Phone</th><th>Email</th>
+              <th>Service</th><th>Date</th><th>Time</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="bookings-body"></tbody>
+        </table>
+      </div>
+      <p id="empty" hidden>No bookings found.</p>
+    </section>
+  </main>
+  <script src="admin.js"></script>
+</body>
+</html>
