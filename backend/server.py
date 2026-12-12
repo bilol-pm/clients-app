@@ -5,8 +5,17 @@ import datetime
 from typing import Literal
 from pydantic import BaseModel, Field, EmailStr
 from fastapi.middleware.cors import CORSMiddleware
+import os
+import bcrypt
+import jwt
+from dotenv import load_dotenv
 
 DB_PATH = Path(__file__).parent / "barber.db"
+
+load_dotenv()
+ADMIN_USERNAME = os.getenv("ADMIN_USERNAME")
+ADMIN_PASSWORD_HASH = os.getenv("ADMIN_PASSWORD_HASH")
+SECRET_KEY = os.getenv("SECRET_KEY")
 app = FastAPI()
 SERVICES = {"haircut": 30, "haircut_beard": 45}
 
@@ -24,6 +33,10 @@ class BookingCreate(BaseModel):
     service: Literal["haircut", "haircut_beard"]
     date: datetime.date
     start_time: datetime.time
+
+class LoginData(BaseModel):
+    username: str
+    password: str
 
 def get_connection():
     conn = sqlite3.connect(DB_PATH)
@@ -101,3 +114,17 @@ def delete__booking(booking_id: int):
     if deleted == 0:
         raise HTTPException(status_code=404, detail="Booking not found")
     return {"deleted": booking_id}
+
+@app.post("/login")
+def login(data: LoginData):
+    user_ok = data.username == ADMIN_USERNAME
+    pass_ok = bcrypt.checkpw(data.password.encode('utf-8'), ADMIN_PASSWORD_HASH.encode('utf-8'))
+    if not (user_ok and pass_ok):
+        raise HTTPException(status_code=401, detail="Wrong username or password")
+
+    payload = {
+        "sub": data.username,
+        "exp": datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=8),
+    }
+    token = jwt.encode(payload, SECRET_KEY, algorithm="HS256")
+    return {"token": token}
