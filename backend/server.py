@@ -1,6 +1,7 @@
 import sqlite3
 from pathlib import Path
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 import datetime
 from typing import Literal
 from pydantic import BaseModel, Field, EmailStr
@@ -61,32 +62,47 @@ def init_db():
 
 init_db()
 
+bearer = HTTPBearer()
+
+def require_admin(creds: HTTPAuthorizationCredentials = Depends(bearer)):
+    try:
+        payload = jwt.decode(creds.credentials, SECRET_KEY, algorithms=["HS256"])
+    except jwt.InvalidTokenError:
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
+    return payload
+
 def calculate_end_time(date, start_time, service):
     start = datetime.datetime.combine(date, start_time)
     end = start + datetime.timedelta(minutes=SERVICES.get(service, 30))
     return end.strftime("%H:%M")
 
 @app.post("/bookings", status_code=201)
+@app.post("/bookings", status_code=201)
 def create_booking(booking: BookingCreate):
-    end_time = calculate_end_time(booking.date, booking.start_time, booking.service)
+    start_time = booking.start_time.replace(tzinfo=None)
+    end_time = calculate_end_time(booking.date, start_time, booking.service)
+
     if booking.date < datetime.date.today():
         raise HTTPException(status_code=422, detail="Date is in the past")
-    if (booking.start_time < datetime.time(10, 0)
-        or booking.start_time >= datetime.time(20, 0)
-        or end_time > "20:00"):
+    if (start_time < datetime.time(10, 0)
+            or start_time >= datetime.time(20, 0)
+            or end_time > "20:00"):
         raise HTTPException(status_code=422, detail="Outside working hours (10:00-20:00)")
+
     conn = get_connection()
     cur = conn.cursor()
     cur.execute(
-    "SELECT id FROM bookings WHERE date = ? AND start_time < ? AND end_time > ?",
-    (booking.date.isoformat(), end_time, booking.start_time.strftime("%H:%M")),
+        "SELECT id FROM bookings WHERE date = ? AND start_time < ? AND end_time > ?",
+        (booking.date.isoformat(), end_time, start_time.strftime("%H:%M")),
     )
     if cur.fetchone():
         conn.close()
         raise HTTPException(status_code=409, detail="This time is already booked")
+
     cur.execute(
         "INSERT INTO bookings (client_name, email, phone, service, date, start_time, end_time) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        (booking.client_name, booking.email, booking.phone, booking.service, booking.date.isoformat(), booking.start_time.strftime("%H:%M"), end_time),
+        (booking.client_name, booking.email, booking.phone, booking.service,
+         booking.date.isoformat(), start_time.strftime("%H:%M"), end_time),
     )
     conn.commit()
     new_id = cur.lastrowid
@@ -94,7 +110,7 @@ def create_booking(booking: BookingCreate):
     return {"id": new_id, "end_time": end_time}
 
 @app.get("/bookings")
-def get_bookings():
+def get_bookings(admin=Depends(require_admin)):
     conn = get_connection()
     cur = conn.cursor()
     cur.execute("SELECT * FROM bookings ORDER BY date, start_time")
@@ -104,7 +120,7 @@ def get_bookings():
 
 
 @app.delete("/bookings/{booking_id}")
-def delete__booking(booking_id: int):
+def delete__booking(booking_id: int, admin=Depends(require_admin)):
     conn = get_connection()
     cur = conn.cursor()
     cur.execute("DELETE FROM bookings WHERE id = ?", (booking_id,))
@@ -128,3 +144,5 @@ def login(data: LoginData):
     }
     token = jwt.encode(payload, SECRET_KEY, algorithm="HS256")
     return {"token": token}
+
+
